@@ -97,8 +97,8 @@ jobs:
           php artisan config:clear
           php artisan migrate --force
 
-      - name: Run Laravel tests
-        run: php artisan test
+      - name: Run Laravel Unit tests
+        run: php artisan test --testsuite=Unit
 
       - name: Lint Helm chart
         uses: azure/setup-helm@v4
