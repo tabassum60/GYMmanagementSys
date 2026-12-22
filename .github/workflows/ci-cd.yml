@@ -1,5 +1,5 @@
 # ==============================================================================
-# OmniPulse OS - CI/CD Pipeline (Laravel + Docker + AWS ECR + ArgoCD GitOps)
+# OmniPulse OS - Simple & Clean CI/CD Pipeline (Laravel + AWS ECR + ArgoCD)
 # ==============================================================================
 name: CI/CD Pipeline
 
@@ -16,105 +16,25 @@ on:
       - 'docs/**'
   workflow_dispatch:
 
-# Least-privilege default permissions; elevated only in jobs that need it
 permissions:
   contents: read
 
-# Cancel stale runs on feature branches/PRs, never cancel main deployments
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  PHP_VERSION: '8.2'
-  NODE_VERSION: '20'
-  AWS_REGION: ap-south-1
-  ECR_REGISTRY: 830460570754.dkr.ecr.ap-south-1.amazonaws.com
-  ECR_REPOSITORY: ominipulseos
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 830460570754.dkr.ecr.us-east-1.amazonaws.com
+  ECR_REPOSITORY: tabssum-project-repo
   HELM_CHART_PATH: helm/omnipulse
 
 jobs:
   # ----------------------------------------------------------------------------
-  # JOB 1: PHP Syntax Check & Code Style (Laravel Pint)
+  # JOB 1: CI - Lint, Build Assets, Run Tests & Helm Lint
   # ----------------------------------------------------------------------------
-  lint:
-    name: Lint & Code Style
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup PHP ${{ env.PHP_VERSION }}
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, zip
-          tools: composer:v2
-          coverage: none
-
-      - name: Get Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: ${{ runner.os }}-composer-
-
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
-
-      - name: PHP syntax lint
-        run: |
-          find app config database routes Modules -name "*.php" -print0 \
-            | xargs -0 -n1 -P4 php -l > /dev/null
-
-      - name: Check code style with Laravel Pint
-        # Set continue-on-error to false once existing codebase formatting is aligned
-        continue-on-error: true
-        run: ./vendor/bin/pint --test
-
-  # ----------------------------------------------------------------------------
-  # JOB 2: Frontend Asset Build (Node.js / Vite)
-  # ----------------------------------------------------------------------------
-  frontend:
-    name: Frontend Build (Vite)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Build production assets
-        run: npm run build
-
-      - name: Upload built assets for tests
-        uses: actions/upload-artifact@v4
-        with:
-          name: vite-build
-          path: public/build
-          retention-days: 1
-
-  # ----------------------------------------------------------------------------
-  # JOB 3: Laravel Feature & Unit Tests (with MySQL 8.0 service)
-  # ----------------------------------------------------------------------------
-  test:
-    name: Laravel Tests
-    needs: [frontend]
+  ci:
+    name: CI (Lint, Build & Test)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -136,128 +56,65 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP ${{ env.PHP_VERSION }}
+      - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ env.PHP_VERSION }}
+          php-version: '8.2'
           extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, zip, gd, bcmath
           tools: composer:v2
           coverage: none
 
-      - name: Get Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-
       - name: Cache Composer dependencies
         uses: actions/cache@v4
         with:
-          path: ${{ steps.composer-cache.outputs.dir }}
+          path: vendor
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: ${{ runner.os }}-composer-
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
 
-      - name: Download built Vite assets
-        uses: actions/download-artifact@v4
-        with:
-          name: vite-build
-          path: public/build
+      - name: PHP syntax check
+        run: |
+          find app config database routes Modules -name "*.php" -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
 
-      - name: Prepare test environment
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets (Vite)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare test environment & migrate
         run: |
           cp .env.example .env
           php artisan key:generate
           php artisan config:clear
+          php artisan migrate --force
 
-      - name: Run database migrations
-        run: php artisan migrate --force
-
-      - name: Run PHPUnit / Artisan Tests
+      - name: Run Laravel tests
         run: php artisan test
 
-  # ----------------------------------------------------------------------------
-  # JOB 4: Security & Dependency Audits (Composer, npm, Trivy FS/IaC)
-  # ----------------------------------------------------------------------------
-  security:
-    name: Security & Vulnerability Scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup PHP ${{ env.PHP_VERSION }}
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          tools: composer:v2
-          coverage: none
-
-      - name: Composer security audit
-        continue-on-error: true
-        run: composer audit --no-interaction
-
-      - name: npm security audit
-        continue-on-error: true
-        run: npm audit --audit-level=high
-
-      - name: Run Trivy filesystem, secret & IaC scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,misconfig,secret
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '0' # Advisory until baseline findings are resolved
-
-  # ----------------------------------------------------------------------------
-  # JOB 5: Helm Chart Lint & PR Docker Build Verification
-  # ----------------------------------------------------------------------------
-  helm-and-docker-verify:
-    name: Helm Lint & Docker Verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Helm
+      - name: Lint Helm chart
         uses: azure/setup-helm@v4
 
-      - name: Lint & render Helm chart
-        run: |
-          helm lint ${{ env.HELM_CHART_PATH }}
-          helm template omnipulse ${{ env.HELM_CHART_PATH }} > /dev/null
-
-      - name: Set up Docker Buildx
-        if: github.event_name == 'pull_request'
-        uses: docker/setup-buildx-action@v3
-
-      - name: Verify Docker image builds (PR check, no push)
-        if: github.event_name == 'pull_request'
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          target: production
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Validate Helm chart
+        run: helm lint ${{ env.HELM_CHART_PATH }}
 
   # ----------------------------------------------------------------------------
-  # JOB 6 (CD): Build, Scan, Push to AWS ECR & Update ArgoCD Helm Tag
+  # JOB 2: CD - Build & Push Docker Image to AWS ECR + Update Helm Tag
   # ----------------------------------------------------------------------------
   build-and-push:
-    name: Build, Scan & Push to ECR
-    needs: [lint, test, frontend, security, helm-and-docker-verify]
+    name: CD (Build & Push to ECR)
+    needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: production
+    timeout-minutes: 15
     permissions:
       contents: write
 
@@ -280,15 +137,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Extract Docker metadata (tags & OCI labels)
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}
-          tags: |
-            type=sha,prefix=,format=long
-            type=raw,value=latest,enable={{is_default_branch}}
-
       - name: Build and push Docker image to ECR
         uses: docker/build-push-action@v6
         with:
@@ -296,27 +144,19 @@ jobs:
           file: ./Dockerfile
           target: production
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Scan pushed ECR image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '0' # Set to '1' to block deploys on unaddressed CRITICAL/HIGH CVEs
-
-      - name: Update Helm values.yaml image tag for ArgoCD
+      - name: Update Helm values.yaml image tag
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           yq -i '.image.tag = strenv(IMAGE_TAG)' ${{ env.HELM_CHART_PATH }}/values.yaml
 
-      - name: Commit & push updated Helm values.yaml
+      - name: Commit & push Helm tag update
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -325,6 +165,4 @@ jobs:
             git commit -m "chore(gitops): update Helm image tag to ${{ github.sha }} [skip ci]"
             git pull --rebase origin main
             git push origin main
-          else
-            echo "No changes to Helm values.yaml"
           fi

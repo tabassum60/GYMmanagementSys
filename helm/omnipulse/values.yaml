@@ -4,7 +4,7 @@
 replicaCount: 1
 
 image:
-  repository: 830460570754.dkr.ecr.ap-south-1.amazonaws.com/ominipulseos
+  repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
   tag: "46faed3a2641cfc27860806fbdb8768fe19eb378"
   pullPolicy: IfNotPresent
 
