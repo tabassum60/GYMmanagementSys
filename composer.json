@@ -28,7 +28,7 @@
         "spatie/laravel-permission": "^6.1",
         "srmklive/paypal": "^3.0",
         "stichoza/google-translate-php": "^5.1",
-        "stripe/stripe-php": "^13.2",
+        "stripe/stripe-php": "^24.0",
         "twilio/sdk": "^8.8",
         "unisharp/laravel-filemanager": "^2.9"
     },
