@@ -101,7 +101,7 @@ jobs:
         run: php artisan test --testsuite=Unit
 
       - name: Lint Helm chart
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Validate Helm chart
         run: helm lint ${{ env.HELM_CHART_PATH }}
