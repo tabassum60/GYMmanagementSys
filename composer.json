@@ -20,7 +20,7 @@
         "laravel/tinker": "^2.8",
         "mews/purifier": "^3.4",
         "mollie/laravel-mollie": "^2.25",
-        "nwidart/laravel-modules": "^10.0",
+        "nwidart/laravel-modules": "^13.6",
         "pion/laravel-chunk-upload": "^1.5",
         "pusher/pusher-php-server": "^7.2",
         "razorpay/razorpay": "^2.8",
