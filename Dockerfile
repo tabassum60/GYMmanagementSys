@@ -43,7 +43,7 @@ RUN npm run build
 # ------------------------------------------------------------------------------
 # STAGE 3: Production PHP-FPM Runtime
 # ------------------------------------------------------------------------------
-FROM php:8.2-fpm-alpine AS production
+FROM php:8.6-fpm-alpine AS production
 
 # Install system dependencies, Nginx & PHP extensions required by Laravel
 RUN apk add --no-cache \
