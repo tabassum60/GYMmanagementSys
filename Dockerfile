@@ -27,7 +27,7 @@ RUN composer install \
 # ------------------------------------------------------------------------------
 # STAGE 2: Frontend Asset Build (Node.js / Vite)
 # ------------------------------------------------------------------------------
-FROM node:20-alpine AS assets
+FROM node:26-alpine AS assets
 
 WORKDIR /app
 
