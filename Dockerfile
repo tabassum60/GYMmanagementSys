@@ -100,5 +100,5 @@ RUN sed -i 's/fastcgi_pass app:9000;/fastcgi_pass 127.0.0.1:9000;/g' /etc/nginx/
 # Expose HTTP port 80
 EXPOSE 80
 
-# Start PHP-FPM in background and Nginx in foreground
-CMD ["sh", "-c", "php-fpm -D && nginx -g 'daemon off;'"]
+# Fix permissions at startup (in case artisan commands or mounted volumes run as root) and start PHP-FPM + Nginx
+CMD ["sh", "-c", "chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache && php-fpm -D && nginx -g 'daemon off;'"]
