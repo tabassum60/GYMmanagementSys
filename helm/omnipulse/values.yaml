@@ -51,4 +51,16 @@ podDisruptionBudget:
   enabled: true
   minAvailable: 1
 terminationGracePeriodSeconds: 30
+
+mysql:
+  enabled: true
+  image: "mysql:8.0"
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+
 envSecretName: "omnipulse-env"
