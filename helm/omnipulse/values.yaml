@@ -2,22 +2,18 @@
 # OmniPulse OS - Helm Values (1 Worker Node Friendly)
 # ==============================================================================
 replicaCount: 1
-
 image:
   repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
-  tag: "46faed3a2641cfc27860806fbdb8768fe19eb378"
+  tag: "92f83bdc82b34d6b81dff8b8eebef6299a819cee"
   pullPolicy: IfNotPresent
-
 service:
   type: LoadBalancer
   port: 80
   targetPort: 80
-
 ingress:
   enabled: true
   className: "nginx"
   host: "omnipulse.example.com"
-
 resources:
   requests:
     cpu: "100m"
@@ -25,5 +21,4 @@ resources:
   limits:
     cpu: "500m"
     memory: "512Mi"
-
 envSecretName: "omnipulse-env"
