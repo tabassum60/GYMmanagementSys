@@ -1,19 +1,34 @@
 # ==============================================================================
-# OmniPulse OS - Helm Values (1 Worker Node Friendly)
+# OmniPulse OS - Helm Values (Amazon EKS Production Best Practices)
 # ==============================================================================
-replicaCount: 1
+replicaCount: 2
+
 image:
   repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
   tag: "92f83bdc82b34d6b81dff8b8eebef6299a819cee"
   pullPolicy: IfNotPresent
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
 service:
   type: LoadBalancer
   port: 80
   targetPort: 80
+  annotations: {}
+  # Uncomment for AWS Network Load Balancer (requires AWS Load Balancer Controller):
+  # service.beta.kubernetes.io/aws-load-balancer-type: "external"
+  # service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: "ip"
+  # service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+
 ingress:
-  enabled: true
+  enabled: false
   className: "nginx"
   host: "omnipulse.example.com"
+
 resources:
   requests:
     cpu: "100m"
@@ -21,4 +36,29 @@ resources:
   limits:
     cpu: "500m"
     memory: "512Mi"
+
+probes:
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 20
+    periodSeconds: 20
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 75
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+terminationGracePeriodSeconds: 30
+
 envSecretName: "omnipulse-env"

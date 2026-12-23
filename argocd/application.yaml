@@ -9,7 +9,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YounusMahr/GYMmanagementSys.git
+    repoURL: https://github.com/tabassum60/GYMmanagementSys.git
     targetRevision: main
     path: helm/omnipulse
     helm:
