@@ -1,23 +1,23 @@
 # ==============================================================================
-# OmniPulse OS - ArgoCD Application (GitOps Auto-Sync with Helm)
+# pagalYS - ArgoCD Application (GitOps Auto-Sync with Helm)
 # ==============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: omnipulse-os
+  name: pagalys
   namespace: argocd
 spec:
   project: default
   source:
     repoURL: https://github.com/tabassum60/GYMmanagementSys.git
     targetRevision: main
-    path: helm/omnipulse
+    path: helm/pagalys
     helm:
       valueFiles:
         - values.yaml
   destination:
     server: https://kubernetes.default.svc
-    namespace: omnipulse
+    namespace: pagalys
   syncPolicy:
     automated:
       prune: true

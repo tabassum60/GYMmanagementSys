@@ -27,7 +27,7 @@ env:
   AWS_REGION: us-east-1
   ECR_REGISTRY: 830460570754.dkr.ecr.us-east-1.amazonaws.com
   ECR_REPOSITORY: tabssum-project-repo
-  HELM_CHART_PATH: helm/omnipulse
+  HELM_CHART_PATH: helm/pagalys
 
 jobs:
   # ----------------------------------------------------------------------------

@@ -1,0 +1,66 @@
+# ==============================================================================
+# pagalYS - Helm Values (Amazon EKS Production Best Practices)
+# ==============================================================================
+replicaCount: 2
+image:
+  repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
+  tag: "1170ce55e610156ed8ae4ae55faf8f64669655d0"
+  pullPolicy: IfNotPresent
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 80
+  annotations: {}
+  # Uncomment for AWS Network Load Balancer (requires AWS Load Balancer Controller):
+  # service.beta.kubernetes.io/aws-load-balancer-type: "external"
+  # service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: "ip"
+  # service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+ingress:
+  enabled: false
+  className: "nginx"
+  host: "pagalys.example.com"
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+probes:
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 20
+    periodSeconds: 20
+    timeoutSeconds: 3
+    failureThreshold: 3
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 75
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+terminationGracePeriodSeconds: 30
+
+mysql:
+  enabled: true
+  image: "mysql:8.0"
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+
+envSecretName: "pagalys-env"
