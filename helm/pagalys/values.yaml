@@ -4,7 +4,7 @@
 replicaCount: 2
 image:
   repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
-  tag: "1170ce55e610156ed8ae4ae55faf8f64669655d0"
+  tag: "255c9ccb1d9ee1ee018f1dc16ba661674f4c805f"
   pullPolicy: IfNotPresent
 strategy:
   type: RollingUpdate
@@ -51,7 +51,6 @@ podDisruptionBudget:
   enabled: true
   minAvailable: 1
 terminationGracePeriodSeconds: 30
-
 mysql:
   enabled: true
   image: "mysql:8.0"
@@ -62,5 +61,4 @@ mysql:
     limits:
       cpu: "500m"
       memory: "1Gi"
-
 envSecretName: "pagalys-env"
