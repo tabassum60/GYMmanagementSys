@@ -4,7 +4,7 @@
 replicaCount: 2
 image:
   repository: 830460570754.dkr.ecr.us-east-1.amazonaws.com/tabssum-project-repo
-  tag: "255c9ccb1d9ee1ee018f1dc16ba661674f4c805f"
+  tag: "cee819e447aa50c145e4484b0b89afec9f1f3ef4"
   pullPolicy: IfNotPresent
 strategy:
   type: RollingUpdate
@@ -62,7 +62,6 @@ mysql:
       cpu: "500m"
       memory: "1Gi"
 envSecretName: "pagalys-env"
-
 prometheus:
   enabled: true
   image: "prom/prometheus:v2.53.3"
@@ -78,7 +77,6 @@ prometheus:
     limits:
       cpu: "300m"
       memory: "512Mi"
-
 grafana:
   enabled: true
   image: "grafana/grafana:11.3.0"
