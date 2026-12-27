@@ -62,3 +62,35 @@ mysql:
       cpu: "500m"
       memory: "1Gi"
 envSecretName: "pagalys-env"
+
+prometheus:
+  enabled: true
+  image: "prom/prometheus:v2.53.3"
+  scrapeInterval: "15s"
+  retention: "7d"
+  service:
+    type: ClusterIP
+    port: 9090
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "300m"
+      memory: "512Mi"
+
+grafana:
+  enabled: true
+  image: "grafana/grafana:11.3.0"
+  adminUser: "admin"
+  adminPassword: "pagalys-admin"
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "250m"
+      memory: "256Mi"
